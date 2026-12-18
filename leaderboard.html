@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenTrack | Leaderboard</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .leaderboard-page {
+            max-width: 950px;
+            margin: 60px auto;
+            padding: 20px;
+        }
+
+        .leaderboard-heading {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .leaderboard-heading h1 {
+            font-size: 38px;
+            color: #176b38;
+        }
+
+        .leaderboard-heading p {
+            color: #64756b;
+            margin-top: 10px;
+        }
+
+        .user-panel {
+            background: #eff9f1;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .user-panel label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .user-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .user-controls input {
+            flex: 1;
+            min-width: 180px;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        .user-controls button {
+            padding: 12px 20px;
+            background: #218c4b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .your-score {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            color: #315a3e;
+        }
+
+        .your-score strong {
+            font-size: 24px;
+            color: #176b38;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.08);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 400px;
+        }
+
+        th, td {
+            padding: 18px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f3f8f3;
+            color: #56705e;
+        }
+
+        .rank {
+            color: #218c4b;
+            font-weight: bold;
+        }
+
+        .points {
+            font-weight: bold;
+        }
+
+        .current-user {
+            background: #eff9f1;
+            font-weight: bold;
+        }
+
+        .demo-note {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff8e7;
+            border-left: 4px solid #e2b84b;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #68572b;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #218c4b;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        @media(max-width: 600px) {
+            .leaderboard-heading h1 {
+                font-size: 29px;
+            }
+
+            th, td {
+                padding: 13px;
+            }
+        }
+    </style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header class="navbar">
+        <a href="index.html" class="logo">🌱 GreenTrack</a>
+
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="index.html#features">Features</a>
+            <a href="dashboard.html">Dashboard</a>
+        </nav>
+
+        <a href="rewards.html" class="nav-btn">Earn Points</a>
+    </header>
+
+    <!-- Leaderboard -->
+    <main class="leaderboard-page">
+
+        <div class="leaderboard-heading">
+            <h1>🏆 GreenTrack Leaderboard</h1>
+            <p>Celebrate eco-friendly actions and climb the rankings.</p>
+        </div>
+
+        <!-- User Profile -->
+        <section class="user-panel">
+
+            <label for="playerName">Your Display Name</label>
+
+            <div class="user-controls">
+                <input
+                    type="text"
+                    id="playerName"
+                    maxlength="24"
+                    placeholder="Enter your name"
+                >
+
+                <button id="saveName" type="button">
+                    Save Name
+                </button>
+            </div>
+
+            <div class="your-score">
+                <span>Your Current EcoPoints</span>
+                <strong id="yourPoints">0 points</strong>
+            </div>
+
+        </section>
+
+        <!-- Ranking Table -->
+        <div class="table-wrap">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Participant</th>
+                        <th>EcoPoints</th>
+                    </tr>
+                </thead>
+
+                <tbody id="leaderboardBody"></tbody>
+            </table>
+
+        </div>
+
+        <div class="demo-note">
+            <strong>Demo version:</strong>
+            Other participants are sample profiles.
+            Your points are read from this browser's GreenTrack account data.
+            A real shared leaderboard across devices requires an online database.
+        </div>
+
+        <a href="index.html" class="back-link">
+            ← Back to Homepage
+        </a>
+
+    </main>
+
+    <script>
+
+        // Sample participants for demonstration
+        const sampleParticipants = [
+            { name: "Eco Warrior", points: 320 },
+            { name: "Green Guardian", points: 260 },
+            { name: "Recycle Hero", points: 190 },
+            { name: "Nature Lover", points: 140 }
+        ];
+
+        // Read points from localStorage
+        const points =
+            Number(localStorage.getItem("greenTrackPoints")) || 0;
+
+        // Read saved username
+        const savedName =
+            localStorage.getItem("greenTrackUserName") || "";
+
+        const nameInput = document.getElementById("playerName");
+        const leaderboardBody =
+            document.getElementById("leaderboardBody");
+
+        nameInput.value = savedName;
+
+        document.getElementById("yourPoints").textContent =
+            points + " points";
+
+        // Display and sort leaderboard
+        function renderLeaderboard() {
+
+            const playerName =
+                localStorage.getItem("greenTrackUserName") || "You";
+
+            const participants = [
+                ...sampleParticipants,
+                {
+                    name: playerName,
+                    points: points,
+                    isCurrentUser: true
+                }
+            ];
+
+            participants.sort((a, b) => b.points - a.points);
+
+            leaderboardBody.innerHTML = "";
+
+            participants.forEach((person, index) => {
+
+                const row = document.createElement("tr");
+
+                if (person.isCurrentUser) {
+                    row.className = "current-user";
+                }
+
+                const rank = document.createElement("td");
+                rank.className = "rank";
+                rank.textContent = index + 1;
+
+                const name = document.createElement("td");
+                name.textContent =
+                    person.name +
+                    (person.isCurrentUser ? " (You)" : "");
+
+                const score = document.createElement("td");
+                score.className = "points";
+                score.textContent = person.points + " pts";
+
+                row.append(rank, name, score);
+
+                leaderboardBody.appendChild(row);
+
+            });
+        }
+
+        // Save username
+        document.getElementById("saveName").addEventListener(
+            "click",
+            function() {
+
+                const name = nameInput.value.trim();
+
+                if (!name) {
+                    alert("Please enter your name.");
+                    return;
+                }
+
+                localStorage.setItem("greenTrackUserName", name);
+
+                renderLeaderboard();
+
+                alert("Your name has been saved!");
+
+            }
+        );
+
+        renderLeaderboard();
+
+    </script>
+
+<script src="icons.js" defer></script>
+</body>
+</html>

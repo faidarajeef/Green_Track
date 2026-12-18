@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recycling Locator | GreenTrack</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        .locator-page { max-width: 1200px; margin: auto; padding: 50px 6%; }
+        .locator-heading { text-align: center; margin-bottom: 35px; }
+        .locator-heading h1 { font-size: 38px; margin: 20px 0 10px; }
+        .locator-heading p { color: #718176; }
+        .search-area {
+            display: flex; gap: 12px; max-width: 850px; margin: 30px auto;
+            flex-wrap: wrap;
+        }
+        .search-area input {
+            flex: 1; min-width: 200px; padding: 16px;
+            border: 1px solid #cbdccf; border-radius: 12px; font-size: 15px;
+        }
+        .search-area button {
+            padding: 15px 20px; border: none; background: #187344;
+            color: white; border-radius: 12px; cursor: pointer; font-weight: bold;
+        }
+        .search-area button:hover { background: #105b34; }
+        .search-area button:disabled { opacity: .6; cursor: wait; }
+        #map {
+            height: 480px; width: 100%; border-radius: 20px;
+            border: 1px solid #dce9de; z-index: 1;
+        }
+        .map-info {
+            background: #eaf5ed; padding: 20px; border-radius: 14px;
+            margin-top: 20px; color: #456052; line-height: 1.6;
+        }
+        .centre-list { margin-top: 35px; }
+        .centre-list h2 { margin-bottom: 20px; }
+        .centre-card {
+            background: white; border: 1px solid #e5eee6; border-radius: 14px;
+            padding: 20px; margin-bottom: 15px;
+        }
+        .centre-card h3 { color: #187344; margin-bottom: 8px; }
+        .centre-card p { color: #718176; margin: 6px 0; font-size: 14px; }
+        .centre-card a {
+            display: inline-block; margin-top: 12px; color: #187344;
+            font-weight: bold; text-decoration: none;
+        }
+        .back-link {
+            display: inline-block; color: #187344; text-decoration: none;
+            font-weight: bold; margin-bottom: 25px;
+        }
+        .results-note { color: #718176; font-size: 13px; margin: 12px 0; }
+        @media(max-width: 600px) {
+            .locator-heading h1 { font-size: 29px; }
+            #map { height: 380px; }
+            .search-area { flex-direction: column; }
+            .search-area button { width: 100%; }
+        }
+    </style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<header class="navbar">
+    <a href="index.html" class="logo">GreenTrack</a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="waste.html">Waste Guide</a>
+        <a href="locator.html">Locator</a>
+    </nav>
+    <a href="index.html" class="nav-btn">Home</a>
+</header>
+
+<main class="locator-page">
+    <a href="index.html" class="back-link">← Back to Home</a>
+
+    <div class="locator-heading">
+        <span class="tag">RECYCLING CENTRE LOCATOR</span>
+        <h1>Find Recycling Centres Near You</h1>
+        <p>Discover mapped recycling facilities and take your first step towards a cleaner planet.</p>
+    </div>
+
+    <div class="search-area">
+        <input type="text" id="locationInput" placeholder="Enter city or location..." aria-label="Search location">
+        <button id="searchButton" onclick="searchLocation()">Search Location</button>
+        <button id="myLocationButton" onclick="useMyLocation()">Use Live Location</button>
+        <button id="findButton" onclick="findCentres()">Find Centres</button>
+    </div>
+
+    <div id="map" aria-label="Map showing recycling centres"></div>
+
+    <div class="map-info" id="mapStatus" role="status" aria-live="polite">
+        Search for a location or use your current location. Then click Find Centres.
+        The locator searches OpenStreetMap data; not every real-world facility is necessarily listed.
+    </div>
+
+    <section class="centre-list">
+        <h2>Nearby Recycling Centres</h2>
+        <div id="centreResults">
+            <p>Search for a location to find mapped recycling centres.</p>
+        </div>
+        <p class="results-note">
+            Data © OpenStreetMap contributors. Facility details may be incomplete or outdated.
+            Contact a centre before travelling to confirm its location, opening hours and accepted materials.
+        </p>
+    </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const map = L.map("map").setView([10.8505, 76.2711], 7);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    const centreMarkers = L.layerGroup().addTo(map);
+    const statusBox = document.getElementById("mapStatus");
+    const resultsBox = document.getElementById("centreResults");
+    const findButton = document.getElementById("findButton");
+    let liveWatchId = null;
+    let lastSearchPoint = null;
+    let liveRefreshTimer = null;
+
+    function distanceMetres(lat1, lon1, lat2, lon2) {
+        const rad = value => value * Math.PI / 180;
+        const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function distanceLabel(metres) {
+        return metres < 1000 ? Math.round(metres) + " m away" :
+            (metres / 1000).toFixed(1) + " km away";
+    }
+
+    function updateStatus(message) {
+        statusBox.textContent = message;
+    }
+
+    function setBusy(isBusy) {
+        findButton.disabled = isBusy;
+        findButton.textContent = isBusy ? "Searching..." : "Find Centres";
+    }
+
+    async function searchLocation() {
+        const location = document.getElementById("locationInput").value.trim();
+
+        if (!location) {
+            alert("Please enter a location.");
+            return;
+        }
+
+        updateStatus("Searching for " + location + "...");
+
+        try {
+            const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+                encodeURIComponent(location);
+
+            const response = await fetch(url, {
+                headers: { "Accept": "application/json" }
+            });
+
+            if (!response.ok) throw new Error("Location search service unavailable");
+
+            const data = await response.json();
+
+            if (!data.length) {
+                updateStatus("Location not found. Try a nearby town, city or landmark.");
+                return;
+            }
+
+            const lat = Number(data[0].lat);
+            const lon = Number(data[0].lon);
+
+            map.setView([lat, lon], 13);
+            updateStatus("Location found: " + (data[0].display_name || location) +
+                ". Now click Find Centres.");
+        } catch (error) {
+            console.error(error);
+            updateStatus("Unable to search for that location. Check your internet connection and try again.");
+        }
+    }
+
+    function useMyLocation() {
+        if (!navigator.geolocation) {
+            alert("Location is not supported by your browser.");
+            return;
+        }
+
+        updateStatus("Requesting your location. Please allow location access in your browser.");
+
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                map.setView([lat, lon], 14);
+                updateStatus("Your live location was found. Searching for the nearest recycling centres...");
+                findCentresAt(lat, lon);
+
+                if (liveWatchId === null && navigator.geolocation.watchPosition) {
+                    liveWatchId = navigator.geolocation.watchPosition(pos => {
+                        const newLat = pos.coords.latitude;
+                        const newLon = pos.coords.longitude;
+                        map.setView([newLat, newLon], map.getZoom());
+                        updateStatus("Live location is active. Nearby results are ordered by distance.");
+                        if (lastSearchPoint &&
+                            distanceMetres(lastSearchPoint.lat, lastSearchPoint.lon, newLat, newLon) > 1000 &&
+                            !liveRefreshTimer) {
+                            liveRefreshTimer = setTimeout(() => {
+                                liveRefreshTimer = null;
+                                findCentresAt(newLat, newLon);
+                            }, 5000);
+                        }
+                    }, err => console.warn("Live location update unavailable:", err),
+                    { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+                }
+            },
+            error => {
+                console.warn(error);
+                updateStatus("Could not access your location. Allow location permission or search for a place manually.");
+            },
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+        );
+    }
+
+    // Query several useful OpenStreetMap recycling tags.
+    // If no results are found within 10 km, the search is automatically widened to 20 km.
+    function buildOverpassQuery(lat, lon, radius) {
+        return `
+            [out:json][timeout:40];
+            (
+                nwr["amenity"="recycling"](around:${radius},${lat},${lon});
+                nwr["recycling_type"~"^(centre|container)$"](around:${radius},${lat},${lon});
+                nwr["recycling:.*"="yes"](around:${radius},${lat},${lon});
+            );
+            out center tags;
+        `;
+    }
+
+    async function fetchOverpass(query) {
+        const servers = [
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"
+        ];
+
+        let lastError;
+
+        for (const server of servers) {
+            try {
+                const response = await fetch(server, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+                    body: "data=" + encodeURIComponent(query)
+                });
+
+                if (!response.ok) {
+                    throw new Error("Overpass server returned " + response.status);
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.warn("Overpass server failed:", server, error);
+                lastError = error;
+            }
+        }
+
+        throw lastError || new Error("All map data servers are unavailable");
+    }
+
+    async function findCentres() {
+        const center = map.getCenter();
+        return findCentresAt(center.lat, center.lng);
+    }
+
+    async function findCentresAt(lat, lon) {
+        lastSearchPoint = { lat, lon };
+        setBusy(true);
+        centreMarkers.clearLayers();
+        resultsBox.innerHTML = "<p>Searching OpenStreetMap for nearby recycling facilities...</p>";
+        updateStatus("Searching within 10 km. This may take a few seconds...");
+
+        try {
+            let radius = 10000;
+            let data = await fetchOverpass(buildOverpassQuery(lat, lon, radius));
+            let centres = data.elements || [];
+
+            if (centres.length === 0) {
+                updateStatus("No mapped facilities within 10 km. Expanding the search to 20 km...");
+                radius = 20000;
+                data = await fetchOverpass(buildOverpassQuery(lat, lon, radius));
+                centres = data.elements || [];
+            }
+
+            // Remove duplicate OSM elements returned by overlapping tag searches.
+            const uniqueCentres = Array.from(
+                new Map(centres.map(item => [item.type + "/" + item.id, item])).values()
+            );
+
+            const validCentres = uniqueCentres.map(centre => {
+                const centreLat = centre.lat ?? centre.center?.lat;
+                const centreLon = centre.lon ?? centre.center?.lon;
+                return {
+                    centre, centreLat, centreLon,
+                    distance: Number.isFinite(centreLat) && Number.isFinite(centreLon)
+                        ? distanceMetres(lat, lon, centreLat, centreLon) : Infinity
+                };
+            }).filter(item => Number.isFinite(item.centreLat) && Number.isFinite(item.centreLon))
+              .sort((a, b) => a.distance - b.distance);
+
+            resultsBox.innerHTML = "";
+
+            if (validCentres.length === 0) {
+                resultsBox.innerHTML =
+                    "<p>No recycling facilities are currently mapped within 20 km of this location. " +
+                    "This does not prove that none exist. Try another nearby town or check with your local municipality.</p>";
+                updateStatus("No mapped recycling facilities were found within 20 km. Try another location.");
+                return;
+            }
+
+            validCentres.forEach(({ centre, centreLat, centreLon, distance }) => {
+                const argumentsDistance = distance;
+                const tags = centre.tags || {};
+                const name = tags.name || tags.operator || "Unnamed Recycling Facility";
+
+                const addressParts = [
+                    tags["addr:housenumber"],
+                    tags["addr:street"],
+                    tags["addr:suburb"],
+                    tags["addr:city"] || tags["addr:town"] || tags["addr:village"]
+                ].filter(Boolean);
+
+                const address = addressParts.length
+                    ? addressParts.join(", ")
+                    : "Address not available in map data";
+
+                const acceptedWaste = Object.keys(tags)
+                    .filter(key => key.startsWith("recycling:") && tags[key] === "yes")
+                    .map(key => key.replace("recycling:", "").replace(/_/g, " "));
+
+                const wasteText = acceptedWaste.length
+                    ? acceptedWaste.join(", ")
+                    : "Check with the facility";
+
+                const marker = L.marker([centreLat, centreLon]).addTo(centreMarkers);
+                marker.bindPopup(
+                    "<strong>" + escapeHTML(name) + "</strong><br>" +
+                    escapeHTML(address) + "<br><small>Confirm details before visiting.</small>"
+                );
+
+                const card = document.createElement("article");
+                card.className = "centre-card";
+
+                const heading = document.createElement("h3");
+                heading.textContent = "" + name;
+
+                const addressPara = document.createElement("p");
+                addressPara.textContent = address;
+
+                const wastePara = document.createElement("p");
+                wastePara.textContent = "Accepted waste: " + wasteText;
+
+                const note = document.createElement("p");
+                note.textContent = "Map information may be incomplete. Confirm accepted materials and opening hours before visiting.";
+
+                const link = document.createElement("a");
+                link.href = "https://www.google.com/maps/dir/?api=1&destination=" +
+                    encodeURIComponent(centreLat + "," + centreLon);
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "Get Directions →";
+
+                const distancePara = document.createElement("p");
+                distancePara.textContent = "Distance: " + distanceLabel(argumentsDistance);
+                card.append(heading, distancePara, addressPara, wastePara, note, link);
+                resultsBox.appendChild(card);
+            });
+
+            updateStatus(validCentres.length + " mapped recycling location(s) found within approximately " +
+                (radius / 1000) + " km. Select a map marker or use Get Directions.");
+        } catch (error) {
+            console.error(error);
+            resultsBox.innerHTML =
+                "<p>The map data service is temporarily unavailable. Please wait a little and try again.</p>";
+            updateStatus("Could not contact the map data servers. Check your internet connection or try again later.");
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    document.getElementById("locationInput").addEventListener("keydown", event => {
+        if (event.key === "Enter") searchLocation();
+    });
+
+    // Leaflet sometimes needs a size refresh after the page has finished laying out.
+    setTimeout(() => {
+        map.invalidateSize();
+        useMyLocation();
+    }, 250);
+</script>
+<script src="icons.js" defer></script>
+</body>
+</html>

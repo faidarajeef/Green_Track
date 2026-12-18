@@ -1,0 +1,508 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eco Quiz | GreenTrack</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.quiz-page {
+    max-width: 850px;
+    margin: auto;
+    padding: 45px 6%;
+}
+.quiz-header { text-align: center; margin-bottom: 30px; }
+.quiz-header h1 { font-size: 36px; margin: 15px 0; }
+.quiz-card {
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    border: 1px solid #e1ebe3;
+    box-shadow: 0 8px 25px rgba(0,0,0,.05);
+}
+.quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    color: #187344;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+.progress {
+    height: 9px;
+    background: #e6eee8;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 25px;
+}
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #187344;
+    transition: width .3s;
+}
+.question { font-size: 22px; margin-bottom: 20px; }
+.option {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    margin: 10px 0;
+    text-align: left;
+    background: #f5f9f6;
+    border: 1px solid #dce9de;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 15px;
+}
+.option:hover:not(:disabled) { background: #e8f5eb; }
+.option:disabled { cursor: default; opacity: 1; }
+.option.correct { background: #d9f5df; border-color: #26934b; }
+.option.wrong { background: #ffe4e4; border-color: #d9534f; }
+.feedback {
+    margin-top: 18px;
+    padding: 15px;
+    border-radius: 10px;
+    display: none;
+    line-height: 1.5;
+}
+.feedback.show { display: block; }
+.quiz-actions { margin-top: 22px; text-align: right; }
+.quiz-actions button, .restart-btn {
+    padding: 13px 22px;
+    border: none;
+    border-radius: 10px;
+    background: #187344;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+.quiz-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.result { text-align: center; }
+.result h2 { color: #187344; font-size: 30px; }
+.result p { line-height: 1.7; }
+.result a {
+    color: #187344;
+    font-weight: bold;
+    text-decoration: none;
+}
+.result-status {
+    margin: 18px 0;
+    padding: 15px;
+    border-radius: 10px;
+    background: #e2f6e7;
+    line-height: 1.6;
+}
+.back-link {
+    display: inline-block;
+    color: #187344;
+    text-decoration: none;
+    font-weight: bold;
+    margin-bottom: 25px;
+}
+@media(max-width:600px) {
+    .quiz-header h1 { font-size: 28px; }
+    .quiz-card { padding: 20px; }
+    .question { font-size: 19px; }
+}
+</style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">🌱 GreenTrack</a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="waste.html">Waste Guide</a>
+        <a href="locator.html">Locator</a>
+        <a href="rewards.html">Rewards</a>
+    </nav>
+    <a href="index.html" class="nav-btn">Home</a>
+</header>
+
+<main class="quiz-page">
+    <a href="index.html" class="back-link">← Back to Home</a>
+
+    <div class="quiz-header">
+        <span class="tag">🌍 TEST YOUR KNOWLEDGE</span>
+        <h1>GreenTrack Eco Quiz</h1>
+        <p>Answer environmental questions and earn EcoPoints!</p>
+    </div>
+
+    <div class="quiz-card" id="quizCard">
+
+        <div class="quiz-meta">
+            <span id="questionNumber">Question 1 / 8</span>
+            <span id="score">Score: 0</span>
+        </div>
+
+        <div class="progress">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <h2 class="question" id="question"></h2>
+        <div id="options"></div>
+        <div class="feedback" id="feedback"></div>
+
+        <div class="quiz-actions">
+            <button id="nextButton" onclick="nextQuestion()" disabled>
+                Next Question →
+            </button>
+        </div>
+
+    </div>
+</main>
+
+<script type="module">
+
+import { auth } from "./firebase.js";
+import { onAuthStateChanged } from
+    "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const API_URL =
+    "https://greentrack-api.darshankrishnacr7.workers.dev";
+
+const questions = [
+    {
+        q: "Which bin should a clean plastic bottle go into?",
+        options: ["Wet waste", "Dry recyclable waste", "Hazardous waste", "Medical waste"],
+        answer: 1,
+        explanation: "Clean plastic bottles are generally recyclable. Follow your local dry-waste collection rules."
+    },
+    {
+        q: "What is composting?",
+        options: [
+            "Burning plastic",
+            "Turning organic waste into useful manure",
+            "Dumping waste in rivers",
+            "Mixing batteries with food waste"
+        ],
+        answer: 1,
+        explanation: "Composting turns biodegradable materials such as food scraps and leaves into nutrient-rich compost."
+    },
+    {
+        q: "Which of these is hazardous household waste?",
+        options: ["Banana peel", "Newspaper", "Used battery", "Cardboard"],
+        answer: 2,
+        explanation: "Batteries can contain harmful chemicals and should be taken to an appropriate collection point."
+    },
+    {
+        q: "What does the 3R principle stand for?",
+        options: [
+            "Read, Remember, Repeat",
+            "Reduce, Reuse, Recycle",
+            "Remove, Replace, Return",
+            "Repair, Rebuild, Repaint"
+        ],
+        answer: 1,
+        explanation: "The 3Rs help reduce waste and conserve resources."
+    },
+    {
+        q: "Which action helps save water?",
+        options: [
+            "Leaving taps running",
+            "Taking unnecessarily long showers",
+            "Fixing leaking taps",
+            "Washing one item at a time"
+        ],
+        answer: 2,
+        explanation: "Fixing leaks prevents unnecessary water loss."
+    },
+    {
+        q: "Which item can usually be composted?",
+        options: ["Plastic wrapper", "Vegetable peels", "Glass pieces", "Aluminium can"],
+        answer: 1,
+        explanation: "Vegetable peels are organic waste and can be composted in a suitable composting system."
+    },
+    {
+        q: "Why should electronic waste be collected separately?",
+        options: [
+            "It is always harmless",
+            "It can contain hazardous materials and recoverable components",
+            "It dissolves in water",
+            "It is the same as food waste"
+        ],
+        answer: 1,
+        explanation: "E-waste needs appropriate collection and processing to recover materials and prevent pollution."
+    },
+    {
+        q: "Which is a renewable energy source?",
+        options: ["Coal", "Petrol", "Solar energy", "Diesel"],
+        answer: 2,
+        explanation: "Solar energy comes from sunlight and is naturally replenished."
+    }
+];
+
+let currentQuestion = 0;
+let totalScore = 0;
+let selected = false;
+let claimingBonus = false;
+
+// Wait until Firebase has checked the login session.
+function getCurrentUser() {
+    return new Promise((resolve) => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            unsubscribe();
+            resolve(user);
+        });
+    });
+}
+
+function loadQuestion() {
+    selected = false;
+
+    const item = questions[currentQuestion];
+
+    document.getElementById("questionNumber").textContent =
+        `Question ${currentQuestion + 1} / ${questions.length}`;
+
+    document.getElementById("score").textContent =
+        `Score: ${totalScore}`;
+
+    document.getElementById("question").textContent = item.q;
+
+    document.getElementById("progressFill").style.width =
+        `${(currentQuestion / questions.length) * 100}%`;
+
+    const optionsBox = document.getElementById("options");
+    optionsBox.innerHTML = "";
+
+    item.options.forEach((option, index) => {
+        const button = document.createElement("button");
+
+        button.className = "option";
+        button.textContent = option;
+        button.onclick = () => selectAnswer(index, button);
+
+        optionsBox.appendChild(button);
+    });
+
+    const feedback = document.getElementById("feedback");
+    feedback.className = "feedback";
+    feedback.textContent = "";
+
+    const nextButton = document.getElementById("nextButton");
+
+    nextButton.disabled = true;
+    nextButton.textContent =
+        currentQuestion === questions.length - 1
+            ? "See Results →"
+            : "Next Question →";
+}
+
+function selectAnswer(index, clickedButton) {
+    if (selected) return;
+
+    selected = true;
+
+    const item = questions[currentQuestion];
+    const allOptions = document.querySelectorAll(".option");
+    const feedback = document.getElementById("feedback");
+
+    allOptions.forEach((button, i) => {
+        button.disabled = true;
+
+        if (i === item.answer) {
+            button.classList.add("correct");
+        }
+    });
+
+    if (index === item.answer) {
+        totalScore++;
+
+        feedback.textContent =
+            "✅ Correct! " + item.explanation;
+
+        feedback.style.background = "#e2f6e7";
+
+    } else {
+        clickedButton.classList.add("wrong");
+
+        feedback.textContent =
+            "❌ Not quite. " + item.explanation;
+
+        feedback.style.background = "#fff0e8";
+    }
+
+    feedback.classList.add("show");
+
+    document.getElementById("score").textContent =
+        `Score: ${totalScore}`;
+
+    document.getElementById("nextButton").disabled = false;
+}
+
+function nextQuestion() {
+    if (!selected) return;
+
+    currentQuestion++;
+
+    if (currentQuestion < questions.length) {
+        loadQuestion();
+    } else {
+        showResults();
+    }
+}
+
+async function claimQuizBonus() {
+    if (claimingBonus) return;
+
+    claimingBonus = true;
+
+    const status = document.getElementById("bonusStatus");
+
+    status.textContent = "Checking your account...";
+
+    try {
+        const user = await getCurrentUser();
+
+        if (!user) {
+            status.textContent =
+                "Please log in to claim your 20 EcoPoints bonus.";
+
+            document.getElementById("loginLink").style.display =
+                "inline-block";
+
+            return;
+        }
+
+        const token = await user.getIdToken();
+
+        const response = await fetch(`${API_URL}/quiz/claim`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            status.textContent =
+                `🎉 ${data.message} You earned ${data.awarded} EcoPoints! Your new balance is ${data.points} points.`;
+
+        } else if (response.status === 409) {
+            status.textContent =
+                `You have already claimed your one-time quiz bonus. Your current balance is ${data.points ?? "available"} points. You can replay the quiz to improve your score!`;
+
+        } else {
+            status.textContent =
+                data.error || "Unable to claim your quiz bonus. Please try again.";
+        }
+
+    } catch (error) {
+        console.error("Quiz bonus error:", error);
+
+        status.textContent =
+            "Could not connect to the GreenTrack server. Please check your internet connection and try again.";
+
+    } finally {
+        claimingBonus = false;
+    }
+}
+
+function showResults() {
+    document.getElementById("progressFill").style.width = "100%";
+
+    document.getElementById("quizCard").innerHTML = `
+        <div class="result">
+
+            <h2>🎉 Quiz Completed!</h2>
+
+            <h1>${totalScore} / ${questions.length}</h1>
+
+            <p>${getResultMessage()}</p>
+
+            <div class="result-status" id="bonusStatus">
+                Checking your EcoPoints bonus...
+            </div>
+
+            <p>
+                <a href="auth.html" id="loginLink" style="display:none;">
+                    Log in to claim your bonus →
+                </a>
+            </p>
+
+            <p>
+                Visit EcoPoints Rewards to view your updated points.
+            </p>
+
+            <button class="restart-btn" onclick="restartQuiz()">
+                Try Again
+            </button>
+
+            <p>
+                <a href="rewards.html">
+                    Go to EcoPoints Rewards →
+                </a>
+            </p>
+
+        </div>
+    `;
+
+    claimQuizBonus();
+}
+
+function getResultMessage() {
+    if (totalScore === questions.length) {
+        return "Perfect score! You're an Eco Champion!";
+    }
+
+    if (totalScore >= 6) {
+        return "Excellent work! You know your eco facts.";
+    }
+
+    if (totalScore >= 4) {
+        return "Good effort! Keep learning and growing.";
+    }
+
+    return "Keep practising! Every small step makes a difference.";
+}
+
+function restartQuiz() {
+    currentQuestion = 0;
+    totalScore = 0;
+    claimingBonus = false;
+
+    document.getElementById("quizCard").innerHTML = `
+        <div class="quiz-meta">
+            <span id="questionNumber"></span>
+            <span id="score"></span>
+        </div>
+
+        <div class="progress">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <h2 class="question" id="question"></h2>
+
+        <div id="options"></div>
+
+        <div class="feedback" id="feedback"></div>
+
+        <div class="quiz-actions">
+            <button id="nextButton" onclick="nextQuestion()" disabled>
+                Next Question →
+            </button>
+        </div>
+    `;
+
+    loadQuestion();
+}
+
+// Make functions available to the HTML onclick handlers.
+window.nextQuestion = nextQuestion;
+window.restartQuiz = restartQuiz;
+
+loadQuestion();
+
+</script>
+
+<script src="icons.js" defer></script>
+</body>
+</html>

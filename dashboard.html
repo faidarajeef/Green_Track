@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Dashboard | GreenTrack</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.dashboard-page{max-width:1150px;margin:auto;padding:45px 6%}
+.dashboard-heading{margin:10px 0 30px}
+.dashboard-heading h1{font-size:36px;margin:14px 0 8px}
+.dashboard-heading p{color:#718176}
+.back-link{display:inline-block;color:#187344;text-decoration:none;font-weight:bold;margin-bottom:20px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:25px 0}
+.stat-card{background:#eaf5ed;padding:23px;border-radius:16px}
+.stat-card .symbol{font-size:28px}
+.stat-card strong{display:block;color:#187344;font-size:30px;margin:8px 0 3px}
+.stat-card span{color:#456052;font-size:14px}
+.dashboard-columns{display:grid;grid-template-columns:1.2fr .8fr;gap:20px;margin-top:20px}
+.panel{background:#fff;border:1px solid #e1ebe3;border-radius:16px;padding:24px;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+.panel h2{margin:0 0 18px;color:#187344;font-size:21px}
+.progress-track{height:12px;background:#e4ede6;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress-fill{height:100%;width:0;background:#187344;transition:width .3s}
+.activity-list{list-style:none;padding:0;margin:0}
+.activity-list li{padding:13px 0;border-bottom:1px solid #edf1ed;display:flex;justify-content:space-between;gap:12px}
+.activity-list li:last-child{border-bottom:0}
+.activity-status{color:#187344;font-weight:bold;white-space:nowrap}
+.muted{color:#718176;font-size:14px;line-height:1.6}
+.quick-links{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.quick-links a{display:block;text-decoration:none;background:#f2f8f3;color:#187344;padding:15px;border-radius:11px;font-weight:bold}
+.quick-links a:hover{background:#e4f2e7}
+.disclaimer{background:#fff8e8;border:1px solid #f0e1b8;border-radius:12px;padding:16px;margin-top:22px;color:#705b2c;font-size:13px;line-height:1.6}
+.connection-status{font-size:14px;margin-top:12px;color:#187344}
+@media(max-width:750px){.stats-grid{grid-template-columns:1fr}.dashboard-columns{grid-template-columns:1fr}.dashboard-heading h1{font-size:29px}}
+@media(max-width:420px){.quick-links{grid-template-columns:1fr}}
+</style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+  <a href="index.html" class="logo">🌱 GreenTrack</a>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="waste.html">Waste Guide</a>
+    <a href="locator.html">Locator</a>
+    <a href="rewards.html">Rewards</a>
+    <a href="quiz.html">Eco Quiz</a>
+    <a href="challenges.html">Challenges</a>
+  </nav>
+
+  <a href="index.html" class="nav-btn">Home</a>
+</header>
+
+<main class="dashboard-page">
+
+  <a href="index.html" class="back-link">← Back to Home</a>
+
+  <section class="dashboard-heading">
+    <span class="tag">📊 YOUR GREEN JOURNEY</span>
+
+    <h1>My Dashboard</h1>
+
+    <p>
+      Track your EcoPoints and see the progress you're making
+      towards a greener lifestyle.
+    </p>
+
+    <p class="connection-status" id="connectionStatus">
+      Connecting to GreenTrack...
+    </p>
+  </section>
+
+  <section class="stats-grid">
+
+    <div class="stat-card">
+      <div class="symbol">⭐</div>
+      <strong id="totalPoints">--</strong>
+      <span>Total EcoPoints</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="symbol">🌱</div>
+      <strong id="challengeCount">0 / 5</strong>
+      <span>Challenges completed this week</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="symbol">🏆</div>
+      <strong id="quizStatus">Not yet</strong>
+      <span>Eco Quiz bonus claimed in this browser</span>
+    </div>
+
+  </section>
+
+  <section class="dashboard-columns">
+
+    <div class="panel">
+
+      <h2>🌍 Weekly Challenge Progress</h2>
+
+      <p class="muted" id="challengeMessage">
+        Complete weekly activities to grow your progress.
+      </p>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="challengeProgress"></div>
+      </div>
+
+      <p class="muted" id="progressLabel">0% completed</p>
+
+      <h2 style="margin-top:28px">✅ Your Activity</h2>
+
+      <ul class="activity-list" id="activityList"></ul>
+
+    </div>
+
+    <div class="panel">
+
+      <h2>🎯 Keep Going!</h2>
+
+      <p class="muted">
+        Every small action matters. Continue learning,
+        completing challenges and collecting EcoPoints.
+      </p>
+
+      <div class="quick-links">
+
+        <a href="waste.html">♻️ Waste Guide</a>
+        <a href="locator.html">📍 Find Centres</a>
+        <a href="quiz.html">🧠 Take Eco Quiz</a>
+        <a href="challenges.html">🌱 Weekly Challenges</a>
+        <a href="rewards.html">🎁 View Rewards</a>
+        <a href="index.html">🏠 Home</a>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <div class="disclaimer">
+    <strong>Project note:</strong>
+    EcoPoints are retrieved from the GreenTrack Cloudflare backend.
+    Weekly challenge and quiz progress are currently stored in this
+    browser. Challenge completion is self-reported and is not
+    independently verified.
+  </div>
+
+</main>
+
+<script type="module">
+
+import { auth } from "./firebase.js";
+
+import {
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+
+const API_URL =
+  "https://greentrack-api.darshankrishnacr7.workers.dev";
+
+
+const weeklyChallenges = [
+  {id:"plastic",name:"Plastic-Free Day",icon:"♻️"},
+  {id:"segregate",name:"Sort Your Waste",icon:"🗑️"},
+  {id:"water",name:"Save Water",icon:"💧"},
+  {id:"walk",name:"Choose a Greener Trip",icon:"🚶"},
+  {id:"plant",name:"Grow Something Green",icon:"🌱"}
+];
+
+
+function getWeekKey(date = new Date()) {
+
+  const d = new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    )
+  );
+
+  const day = d.getUTCDay() || 7;
+
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+
+  const yearStart = new Date(
+    Date.UTC(d.getUTCFullYear(), 0, 1)
+  );
+
+  const week = Math.ceil(
+    (((d - yearStart) / 86400000) + 1) / 7
+  );
+
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2,"0")}`;
+}
+
+
+async function getPointsFromBackend(user) {
+
+  const token = await user.getIdToken();
+
+  const response = await fetch(API_URL + "/me", {
+
+    method: "GET",
+
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json"
+    }
+
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Unable to load EcoPoints.");
+  }
+
+  return data;
+}
+
+
+function loadLocalProgress() {
+
+  const storageKey =
+    "greenTrackChallenges_" + getWeekKey();
+
+  let completed = [];
+
+  try {
+
+    completed = JSON.parse(
+      localStorage.getItem(storageKey) || "[]"
+    );
+
+    if (!Array.isArray(completed)) {
+      completed = [];
+    }
+
+  } catch (error) {
+
+    completed = [];
+
+  }
+
+
+  const validCompleted = weeklyChallenges.filter(
+    item => completed.includes(item.id)
+  );
+
+  const count = validCompleted.length;
+
+  const percentage = Math.round(
+    (count / weeklyChallenges.length) * 100
+  );
+
+  const quizClaimed =
+    localStorage.getItem("greenTrackQuizBonusClaimed") === "yes";
+
+
+  document.getElementById("challengeCount").textContent =
+    `${count} / ${weeklyChallenges.length}`;
+
+  document.getElementById("quizStatus").textContent =
+    quizClaimed ? "Claimed" : "Not yet";
+
+  document.getElementById("challengeProgress").style.width =
+    percentage + "%";
+
+  document.getElementById("progressLabel").textContent =
+    percentage + "% completed";
+
+
+  document.getElementById("challengeMessage").textContent =
+
+    count === weeklyChallenges.length
+
+      ? "Fantastic! You've completed all five challenges this week."
+
+      : `You've completed ${count} of ${weeklyChallenges.length} weekly challenges. Keep it up!`;
+
+
+  const activityList =
+    document.getElementById("activityList");
+
+  activityList.innerHTML = "";
+
+
+  if (count === 0) {
+
+    const item = document.createElement("li");
+
+    item.textContent =
+      "No weekly challenges completed yet. Visit Green Challenges to get started!";
+
+    activityList.appendChild(item);
+
+  } else {
+
+    validCompleted.forEach(challenge => {
+
+      const item = document.createElement("li");
+
+      const name = document.createElement("span");
+
+      name.textContent =
+        challenge.icon + " " + challenge.name;
+
+      const status = document.createElement("span");
+
+      status.className = "activity-status";
+
+      status.textContent = "Completed ✓";
+
+      item.append(name, status);
+
+      activityList.appendChild(item);
+
+    });
+
+  }
+
+
+  if (quizClaimed) {
+
+    const item = document.createElement("li");
+
+    const name = document.createElement("span");
+
+    name.textContent = "🧠 Eco Quiz bonus";
+
+    const status = document.createElement("span");
+
+    status.className = "activity-status";
+
+    status.textContent = "Claimed ✓";
+
+    item.append(name, status);
+
+    activityList.appendChild(item);
+
+  }
+
+}
+
+
+onAuthStateChanged(auth, async (user) => {
+
+  const status =
+    document.getElementById("connectionStatus");
+
+  if (!user) {
+
+    window.location.href = "auth.html";
+
+    return;
+
+  }
+
+
+  status.textContent = "Loading your GreenTrack dashboard...";
+
+
+  try {
+
+    // Get actual points from Cloudflare D1
+    const data = await getPointsFromBackend(user);
+
+    document.getElementById("totalPoints").textContent =
+      data.points;
+
+    // Load weekly challenge and quiz progress
+    loadLocalProgress();
+
+    status.textContent =
+      "Connected successfully! Your EcoPoints are up to date. 🌱";
+
+  } catch (error) {
+
+    console.error("Dashboard error:", error);
+
+    document.getElementById("totalPoints").textContent =
+      "--";
+
+    status.textContent =
+      "Unable to load your EcoPoints: " + error.message;
+
+  }
+
+});
+
+</script>
+
+<script src="icons.js" defer></script>
+</body>
+</html>

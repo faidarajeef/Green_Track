@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Green Challenges | GreenTrack</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.challenge-page{max-width:1100px;margin:auto;padding:45px 6%}
+.challenge-heading{text-align:center;margin:10px 0 30px}
+.challenge-heading h1{font-size:36px;margin:15px 0 10px}
+.challenge-heading p{color:#718176}
+.challenge-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0}
+.summary-card{background:#eaf5ed;padding:20px;border-radius:14px;text-align:center}
+.summary-card strong{display:block;font-size:28px;color:#187344}
+.summary-card span{color:#456052;font-size:14px}
+.challenge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.challenge-card{background:#fff;border:1px solid #e1ebe3;border-radius:16px;padding:22px;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+.challenge-icon{font-size:32px}
+.challenge-card h3{color:#187344;margin:10px 0 8px}
+.challenge-card p{color:#718176;line-height:1.5;font-size:14px}
+.challenge-points{font-weight:bold;color:#187344;margin:14px 0}
+.challenge-card button{border:0;border-radius:9px;background:#187344;color:white;padding:12px 17px;font-weight:bold;cursor:pointer}
+.challenge-card button:disabled{background:#dce9de;color:#456052;cursor:default}
+.progress-wrap{background:#e3ece5;height:11px;border-radius:20px;overflow:hidden;margin:12px 0 25px}
+.progress-bar{height:100%;width:0;background:#187344;transition:width .3s}
+.status-note{background:#eaf5ed;padding:17px;border-radius:12px;color:#456052;margin:20px 0;line-height:1.5}
+.back-link{display:inline-block;color:#187344;text-decoration:none;font-weight:bold;margin-bottom:20px}
+@media(max-width:650px){.challenge-grid{grid-template-columns:1fr}.challenge-summary{grid-template-columns:1fr}.challenge-heading h1{font-size:29px}}
+</style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="navbar">
+  <a href="index.html" class="logo">🌱 GreenTrack</a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="waste.html">Waste Guide</a>
+    <a href="locator.html">Locator</a>
+    <a href="rewards.html">Rewards</a>
+    <a href="quiz.html">Eco Quiz</a>
+  </nav>
+  <a href="index.html" class="nav-btn">Home</a>
+</header>
+
+<main class="challenge-page">
+  <a href="index.html" class="back-link">← Back to Home</a>
+  <section class="challenge-heading">
+    <span class="tag">🌍 TAKE ACTION, MAKE AN IMPACT</span>
+    <h1>Weekly Green Challenges</h1>
+    <p>Small actions can create a cleaner, greener future. Choose a challenge and get started!</p>
+  </section>
+
+  <section class="challenge-summary">
+    <div class="summary-card"><strong id="completedCount">0 / 5</strong><span>Challenges completed this week</span></div>
+    <div class="summary-card"><strong id="earnedPoints">0</strong><span>EcoPoints earned this week</span></div>
+    <div class="summary-card"><strong id="totalPoints">0</strong><span>Your total EcoPoints</span></div>
+  </section>
+
+  <h2>Your weekly progress</h2>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <div class="challenge-grid" id="challengeGrid"></div>
+
+  <div class="status-note" id="weekNote">
+    Challenges refresh automatically each week. Completed activities are saved in this browser.
+  </div>
+</main>
+
+<script>
+const challenges = [
+  {id:"plastic",icon:"♻️",title:"Plastic-Free Day",description:"Avoid single-use plastic for one day. Carry a reusable bottle or bag instead.",points:20},
+  {id:"segregate",icon:"🗑️",title:"Sort Your Waste",description:"Separate wet waste, dry recyclables and hazardous waste at home.",points:15},
+  {id:"water",icon:"💧",title:"Save Water",description:"Take one practical step to save water, such as fixing a leak or turning off the tap while brushing.",points:10},
+  {id:"walk",icon:"🚶",title:"Choose a Greener Trip",description:"Walk, cycle or use public transport for one suitable journey instead of a private vehicle.",points:20},
+  {id:"plant",icon:"🌱",title:"Grow Something Green",description:"Plant a sapling, grow a small plant or care for an existing plant.",points:25}
+];
+
+// Create a year + ISO-week key so completed challenges refresh each new week.
+function getWeekKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2,"0")}`;
+}
+
+const storageKey = "greenTrackChallenges_" + getWeekKey();
+let completed = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+function saveProgress() {
+  localStorage.setItem(storageKey, JSON.stringify(completed));
+}
+
+function completeChallenge(id) {
+  if (completed.includes(id)) return;
+
+  const challenge = challenges.find(item => item.id === id);
+  if (!challenge) return;
+
+  const confirmed = confirm(`Mark "${challenge.title}" as completed?\n\nYou will receive ${challenge.points} EcoPoints.`);
+  if (!confirmed) return;
+
+  completed.push(id);
+  saveProgress();
+
+  const currentPoints = Number(localStorage.getItem("greenTrackPoints")) || 0;
+  localStorage.setItem("greenTrackPoints", String(currentPoints + challenge.points));
+
+  renderChallenges();
+}
+
+function renderChallenges() {
+  const grid = document.getElementById("challengeGrid");
+  grid.innerHTML = "";
+
+  challenges.forEach(challenge => {
+    const isDone = completed.includes(challenge.id);
+    const card = document.createElement("article");
+    card.className = "challenge-card";
+
+    const icon = document.createElement("div");
+    icon.className = "challenge-icon";
+    icon.textContent = challenge.icon;
+
+    const title = document.createElement("h3");
+    title.textContent = challenge.title;
+
+    const description = document.createElement("p");
+    description.textContent = challenge.description;
+
+    const points = document.createElement("div");
+    points.className = "challenge-points";
+    points.textContent = `⭐ ${challenge.points} EcoPoints`;
+
+    const button = document.createElement("button");
+    button.textContent = isDone ? "✓ Completed" : "Complete Challenge";
+    button.disabled = isDone;
+    button.addEventListener("click", () => completeChallenge(challenge.id));
+
+    card.append(icon, title, description, points, button);
+    grid.appendChild(card);
+  });
+
+  const earned = challenges
+    .filter(item => completed.includes(item.id))
+    .reduce((sum, item) => sum + item.points, 0);
+
+  document.getElementById("completedCount").textContent = `${completed.length} / ${challenges.length}`;
+  document.getElementById("earnedPoints").textContent = earned;
+  document.getElementById("totalPoints").textContent =
+    Number(localStorage.getItem("greenTrackPoints")) || 0;
+  document.getElementById("progressBar").style.width =
+    `${(completed.length / challenges.length) * 100}%`;
+
+  document.getElementById("weekNote").textContent =
+    completed.length === challenges.length
+      ? "🏆 Amazing! You completed every challenge this week. Come back next week for a fresh set!"
+      : "Challenges refresh automatically each week. Your completed tasks and points are saved in this browser.";
+}
+
+renderChallenges();
+</script>
+<script src="icons.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Waste Guide | GreenTrack</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.waste-page{max-width:1100px;margin:auto;padding:65px 6%}
+.waste-heading{text-align:center;margin-bottom:35px}
+.waste-heading h1{font-size:40px;margin:15px 0}
+.waste-heading p{color:#718176}
+.search-box{display:flex;gap:10px;max-width:650px;margin:30px auto}
+.search-box input{flex:1;padding:17px;border:1px solid #cbdccf;border-radius:12px;outline:none;font-size:16px}
+.search-box button{border:0;background:#187344;color:white;padding:15px 25px;border-radius:12px;cursor:pointer;font-weight:bold}
+.waste-result{display:none;background:#eaf5ed;border-radius:18px;padding:30px;max-width:650px;margin:25px auto;line-height:1.8}
+.waste-result h2{color:#187344;margin-bottom:12px}
+.waste-result p{color:#456052}
+.waste-categories{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:50px}
+.waste-category{background:white;border:1px solid #e4eee5;padding:25px;text-align:center;border-radius:18px}
+.waste-category .emoji{font-size:38px}
+.waste-category h3{margin:12px 0}
+.waste-category p{color:#718176;font-size:14px}
+.back-link{display:inline-block;color:#187344;text-decoration:none;font-weight:bold;margin-bottom:25px}
+@media(max-width:600px){.waste-categories{grid-template-columns:1fr}.search-box{flex-direction:column}.waste-heading h1{font-size:30px}}
+</style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="navbar">
+<a href="index.html" class="logo">🌱 GreenTrack</a>
+<nav>
+<a href="index.html">Home</a><a href="waste.html">Waste Guide</a><a href="locator.html">Locator</a><a href="rewards.html">Rewards</a><a href="quiz.html">Eco Quiz</a>
+</nav>
+<a href="dashboard.html" class="nav-btn">Dashboard</a>
+</header>
+<main class="waste-page">
+<a href="index.html" class="back-link">← Back to Home</a>
+<div class="waste-heading">
+<span class="tag">♻️ SMART WASTE GUIDE</span>
+<h1>Where Does Your Waste Go?</h1>
+<p>Search for any waste item to discover how to dispose of it responsibly.</p>
+</div>
+<div class="search-box">
+<input type="text" id="wasteInput" placeholder="Try plastic bottle, banana peel, battery..." aria-label="Search waste item">
+<button onclick="searchWaste()">Search</button>
+</div>
+<div class="waste-result" id="wasteResult" aria-live="polite">
+<h2 id="resultName"></h2>
+<p><strong>Category:</strong> <span id="resultCategory"></span></p>
+<p><strong>Bin:</strong> <span id="resultBin"></span></p>
+<p><strong>Disposal:</strong> <span id="resultDisposal"></span></p>
+<p><strong>Eco Tip:</strong> <span id="resultTip"></span></p>
+</div>
+<div class="waste-categories">
+<div class="waste-category"><div class="emoji">🍃</div><h3>Biodegradable</h3><p>Food scraps, fruit peels and garden waste.</p></div>
+<div class="waste-category"><div class="emoji">♻️</div><h3>Recyclable</h3><p>Paper, cardboard, metal cans and accepted plastics.</p></div>
+<div class="waste-category"><div class="emoji">⚠️</div><h3>Hazardous</h3><p>Batteries, electronic waste and chemical waste.</p></div>
+</div>
+</main>
+<script>
+const wasteData={
+"plastic bottle":{category:"Recyclable",bin:"Dry Waste / Plastic Collection",disposal:"Empty, rinse and dry it. Send it to an authorised plastic recycling collection point.",tip:"Reuse bottles where appropriate and avoid single-use plastics."},
+"paper":{category:"Recyclable",bin:"Dry Waste / Paper Collection",disposal:"Keep paper clean and dry before recycling.",tip:"Use both sides of paper before recycling."},
+"banana peel":{category:"Biodegradable",bin:"Wet Waste",disposal:"Put it in a wet-waste collection bin or compost it.",tip:"Composting food waste can produce useful natural fertiliser."},
+"food waste":{category:"Biodegradable",bin:"Wet Waste",disposal:"Separate food scraps and send them for composting or authorised processing.",tip:"Avoid wasting food whenever possible."},
+"battery":{category:"Hazardous / E-waste",bin:"Separate Battery Collection",disposal:"Do not put batteries in ordinary household bins. Use an authorised collection point.",tip:"Keep used batteries separate from other waste."},
+"glass bottle":{category:"Recyclable",bin:"Glass Collection",disposal:"Keep it separate and take it to an accepted glass collection point.",tip:"Handle broken glass carefully and follow local collection instructions."},
+"cardboard":{category:"Recyclable",bin:"Dry Waste / Paper Collection",disposal:"Flatten clean cardboard boxes and keep them dry.",tip:"Reuse boxes before recycling them."},
+"old mobile phone":{category:"Electronic Waste",bin:"Authorised E-waste Collection",disposal:"Take it to an authorised e-waste collection centre.",tip:"Never throw electronic devices into regular bins."}
+};
+function searchWaste(){
+const input=document.getElementById("wasteInput").value.trim().toLowerCase();
+const result=document.getElementById("wasteResult");
+if(!input){alert("Please enter a waste item!");return;}
+const item=wasteData[input];
+document.getElementById("resultName").textContent=item?"♻️ "+input.toUpperCase():"Item not found";
+document.getElementById("resultCategory").textContent=item?item.category:"Not available";
+document.getElementById("resultBin").textContent=item?item.bin:"Please check with your local waste authority.";
+document.getElementById("resultDisposal").textContent=item?item.disposal:"We don't have disposal information for this item yet.";
+document.getElementById("resultTip").textContent=item?item.tip:"Try another item or consult an authorised collection centre.";
+result.style.display="block";
+}
+document.getElementById("wasteInput").addEventListener("keydown",e=>{if(e.key==="Enter")searchWaste();});
+</script>
+<script src="icons.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoPoints | GreenTrack</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.rewards-page {
+    max-width: 1150px;
+    margin: auto;
+    padding: 45px 6%;
+}
+
+.rewards-header {
+    margin-bottom: 30px;
+}
+
+.rewards-header h1 {
+    font-size: 36px;
+    margin: 18px 0 10px;
+}
+
+.rewards-header p {
+    color: #718176;
+}
+
+.points-card {
+    background: linear-gradient(120deg,#126b3e,#27a566);
+    color: white;
+    padding: 35px;
+    border-radius: 22px;
+    margin: 30px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.points-card h2 {
+    font-size: 42px;
+    margin: 10px 0;
+}
+
+.points-card p {
+    color: #d9f4e3;
+}
+
+.points-icon {
+    font-size: 75px;
+}
+
+.reward-section {
+    margin-top: 45px;
+}
+
+.reward-section h2 {
+    margin-bottom: 20px;
+}
+
+.task-grid, .reward-grid, .badge-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 20px;
+}
+
+.reward-item {
+    background: white;
+    border: 1px solid #e4eee5;
+    border-radius: 17px;
+    padding: 25px;
+}
+
+.reward-item .emoji {
+    font-size: 35px;
+}
+
+.reward-item h3 {
+    margin: 12px 0;
+}
+
+.reward-item p {
+    color: #718176;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.reward-item button {
+    width: 100%;
+    border: none;
+    background: #187344;
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.reward-item button:hover {
+    background: #105b34;
+}
+
+.reward-item button:disabled {
+    background: #9daea2;
+    cursor: not-allowed;
+}
+
+.badge-card {
+    text-align: center;
+    padding: 22px 10px;
+    background: white;
+    border-radius: 15px;
+    border: 1px solid #e4eee5;
+}
+
+.badge-card .emoji {
+    font-size: 38px;
+}
+
+.badge-card p {
+    color: #718176;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.locked {
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+.back-link {
+    color: #187344;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.status-message {
+    color: #187344;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+/* Camera and AI section */
+.camera-box {
+    background: white;
+    border: 1px solid #e4eee5;
+    border-radius: 17px;
+    padding: 25px;
+    max-width: 750px;
+}
+
+.camera-preview,
+.captured-photo {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    background: #17251c;
+    border-radius: 12px;
+    margin: 15px 0;
+}
+
+.camera-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.camera-controls button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    background: #187344;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.camera-controls button:hover {
+    background: #105b34;
+}
+
+.camera-controls button:disabled {
+    background: #9daea2;
+    cursor: not-allowed;
+}
+
+.camera-status {
+    color: #718176;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+/* Show each AI prediction on its own line */
+#aiResult {
+    white-space: pre-line;
+}
+
+@media(max-width:750px) {
+    .task-grid,.reward-grid,.badge-grid {
+        grid-template-columns: repeat(2,1fr);
+    }
+}
+
+@media(max-width:500px) {
+    .task-grid,.reward-grid,.badge-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+    <!-- GreenTrack redesigned visual system -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">🌱 GreenTrack</a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="waste.html">Waste Guide</a>
+        <a href="locator.html">Locator</a>
+    </nav>
+
+    <a href="index.html" class="nav-btn">Home</a>
+</header>
+
+<main class="rewards-page">
+
+<a href="index.html" class="back-link">← Back to Home</a>
+
+<div class="rewards-header">
+    <h1>🏆 Your EcoPoints</h1>
+    <p>Every small green action makes a difference. Complete activities and earn rewards!</p>
+    <p id="statusMessage" class="status-message">
+        Connecting to GreenTrack...
+    </p>
+</div>
+
+<div class="points-card">
+    <div>
+        <p>YOUR TOTAL ECOPOINTS</p>
+        <h2><span id="totalPoints">0</span> 🌱</h2>
+        <p>Keep going! Make every action count.</p>
+    </div>
+
+    <div class="points-icon">🏆</div>
+</div>
+
+<!-- Camera and AI waste identification -->
+<section class="reward-section">
+    <h2>📸 Verify Waste with AI</h2>
+    <p>Take a photo of a waste item and let AI predict its category.</p>
+
+    <div class="camera-box">
+
+        <video
+            id="cameraPreview"
+            class="camera-preview"
+            autoplay
+            playsinline
+            hidden>
+        </video>
+
+        <canvas id="cameraCanvas" hidden></canvas>
+
+        <img
+            id="capturedPhoto"
+            class="captured-photo"
+            alt="Captured waste photo"
+            hidden>
+
+        <div class="camera-controls">
+            <button type="button" id="startCameraBtn">
+                Open Camera
+            </button>
+
+            <button type="button" id="captureBtn" disabled>
+                Capture Photo
+            </button>
+
+            <button type="button" id="retakeBtn" disabled>
+                Retake Photo
+            </button>
+
+            <button type="button" id="analyzePhotoBtn" disabled>
+                Identify Waste
+            </button>
+        </div>
+
+        <p id="cameraStatus" class="camera-status">
+            Open the camera to begin. Your browser may ask for permission.
+        </p>
+
+        <p id="aiResult" class="camera-status">
+            Capture a photo, then click Identify Waste.
+        </p>
+
+    </div>
+</section>
+
+<!-- Earn EcoPoints -->
+<section class="reward-section">
+    <h2>🌿 Earn EcoPoints</h2>
+
+    <div class="task-grid">
+
+        <div class="reward-item">
+            <div class="emoji">🥤</div>
+            <h3>Recycle Plastic</h3>
+            <p>Record a plastic recycling activity.</p>
+            <button onclick="earnPoints('plastic')">Complete +20</button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">📄</div>
+            <h3>Recycle Paper</h3>
+            <p>Record a paper recycling activity.</p>
+            <button onclick="earnPoints('paper')">Complete +15</button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">🍃</div>
+            <h3>Compost Food Waste</h3>
+            <p>Record a composting activity.</p>
+            <button onclick="earnPoints('compost')">Complete +25</button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">🔋</div>
+            <h3>Recycle Batteries</h3>
+            <p>Record safe battery collection.</p>
+            <button onclick="earnPoints('battery')">Complete +30</button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">💧</div>
+            <h3>Save Water</h3>
+            <p>Complete a water-saving activity.</p>
+            <button onclick="earnPoints('water')">Complete +10</button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">🌳</div>
+            <h3>Plant a Tree</h3>
+            <p>Record a tree-planting activity.</p>
+            <button onclick="earnPoints('tree')">Complete +40</button>
+        </div>
+
+    </div>
+</section>
+
+<!-- Redeem points -->
+<section class="reward-section">
+    <h2>🎁 Redeem Your Points</h2>
+
+    <div class="reward-grid">
+
+        <div class="reward-item">
+            <div class="emoji">🌱</div>
+            <h3>Eco Starter</h3>
+            <p>Redeem 50 points for a digital eco badge.</p>
+            <button onclick="redeemPoints('eco-starter')">
+                Redeem 50 Points
+            </button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">🌍</div>
+            <h3>Green Champion</h3>
+            <p>Redeem 100 points for a champion badge.</p>
+            <button onclick="redeemPoints('green-champion')">
+                Redeem 100 Points
+            </button>
+        </div>
+
+        <div class="reward-item">
+            <div class="emoji">🏆</div>
+            <h3>Planet Hero</h3>
+            <p>Redeem 200 points for a planet hero badge.</p>
+            <button onclick="redeemPoints('planet-hero')">
+                Redeem 200 Points
+            </button>
+        </div>
+
+    </div>
+</section>
+
+<!-- Achievements -->
+<section class="reward-section">
+    <h2>🎖️ Your Achievements</h2>
+
+    <div class="badge-grid">
+
+        <div class="badge-card locked" id="badge1">
+            <div class="emoji">🌱</div>
+            <h3>Beginner</h3>
+            <p>Earn 20 points</p>
+        </div>
+
+        <div class="badge-card locked" id="badge2">
+            <div class="emoji">♻️</div>
+            <h3>Recycler</h3>
+            <p>Earn 100 points</p>
+        </div>
+
+        <div class="badge-card locked" id="badge3">
+            <div class="emoji">🏆</div>
+            <h3>Eco Champion</h3>
+            <p>Earn 250 points</p>
+        </div>
+
+    </div>
+</section>
+
+</main>
+
+<!-- Teachable Machine / TensorFlow libraries -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
+
+<script type="module">
+
+import { auth } from "./firebase.js";
+
+import {
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const API_URL =
+    "https://greentrack-api.darshankrishnacr7.workers.dev";
+
+let currentUser = null;
+let isReady = false;
+
+/* Camera elements */
+const cameraPreview = document.getElementById("cameraPreview");
+const cameraCanvas = document.getElementById("cameraCanvas");
+const capturedPhoto = document.getElementById("capturedPhoto");
+const startCameraBtn = document.getElementById("startCameraBtn");
+const captureBtn = document.getElementById("captureBtn");
+const retakeBtn = document.getElementById("retakeBtn");
+const analyzePhotoBtn = document.getElementById("analyzePhotoBtn");
+const cameraStatus = document.getElementById("cameraStatus");
+const aiResult = document.getElementById("aiResult");
+
+let cameraStream = null;
+
+/* Your trained Teachable Machine model */
+const MODEL_URL =
+    "https://teachablemachine.withgoogle.com/models/Nl0Xopk_w/";
+
+let wasteModel = null;
+
+async function loadWasteModel() {
+    if (wasteModel) {
+        return wasteModel;
+    }
+
+    aiResult.textContent = "Loading AI model...";
+
+    wasteModel = await window.tmImage.load(
+        MODEL_URL + "model.json",
+        MODEL_URL + "metadata.json"
+    );
+
+    return wasteModel;
+}
+
+/* Stop camera */
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    cameraPreview.srcObject = null;
+}
+
+/* Open camera */
+startCameraBtn.addEventListener("click", async () => {
+    try {
+        stopCamera();
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Camera is not supported by this browser.");
+        }
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "environment"
+            },
+            audio: false
+        });
+
+        cameraPreview.srcObject = cameraStream;
+        cameraPreview.hidden = false;
+        capturedPhoto.hidden = true;
+
+        captureBtn.disabled = false;
+        retakeBtn.disabled = true;
+        analyzePhotoBtn.disabled = true;
+
+        cameraStatus.textContent =
+            "Camera is ready. Capture a photo of the waste.";
+
+        aiResult.textContent =
+            "Capture a photo, then click Identify Waste.";
+
+    } catch (error) {
+        cameraStatus.textContent =
+            "Could not open the camera. Check your browser permission and try again.";
+
+        console.error("Camera error:", error);
+    }
+});
+
+/* Capture photo */
+captureBtn.addEventListener("click", () => {
+    if (!cameraStream) {
+        return;
+    }
+
+    if (!cameraPreview.videoWidth || !cameraPreview.videoHeight) {
+        cameraStatus.textContent =
+            "Camera is not ready yet. Please wait a moment and try again.";
+        return;
+    }
+
+    cameraCanvas.width = cameraPreview.videoWidth;
+    cameraCanvas.height = cameraPreview.videoHeight;
+
+    const context = cameraCanvas.getContext("2d");
+
+    context.drawImage(
+        cameraPreview,
+        0,
+        0,
+        cameraCanvas.width,
+        cameraCanvas.height
+    );
+
+    capturedPhoto.src = cameraCanvas.toDataURL("image/jpeg", 0.9);
+    capturedPhoto.hidden = false;
+    cameraPreview.hidden = true;
+
+    stopCamera();
+
+    captureBtn.disabled = true;
+    retakeBtn.disabled = false;
+    analyzePhotoBtn.disabled = false;
+
+    cameraStatus.textContent = "Photo captured.";
+
+    aiResult.textContent =
+        "Click Identify Waste to get the AI prediction.";
+});
+
+/* Retake photo */
+retakeBtn.addEventListener("click", async () => {
+    capturedPhoto.hidden = true;
+    retakeBtn.disabled = true;
+    analyzePhotoBtn.disabled = true;
+
+    aiResult.textContent =
+        "Capture a photo, then click Identify Waste.";
+
+    startCameraBtn.click();
+});
+
+/* Identify waste using the trained model */
+analyzePhotoBtn.addEventListener("click", async () => {
+    if (capturedPhoto.hidden || !capturedPhoto.src) {
+        aiResult.textContent = "Capture a photo first.";
+        return;
+    }
+
+    try {
+        analyzePhotoBtn.disabled = true;
+        aiResult.textContent = "Analyzing photo...";
+
+        const model = await loadWasteModel();
+
+        /* Wait until the captured image is fully loaded */
+        if (!capturedPhoto.complete || !capturedPhoto.naturalWidth) {
+            await new Promise((resolve, reject) => {
+                capturedPhoto.onload = resolve;
+                capturedPhoto.onerror = reject;
+            });
+        }
+
+        const predictions = await model.predict(capturedPhoto);
+
+        console.log("All predictions:", predictions);
+        console.log("Number of classes:", predictions.length);
+
+        predictions.sort((a, b) => b.probability - a.probability);
+
+        const results = predictions
+            .map(prediction =>
+                `${prediction.className}: ${(prediction.probability * 100).toFixed(1)}%`
+            )
+            .join("\n");
+
+        aiResult.textContent = "AI predictions:\n" + results;
+
+    } catch (error) {
+        console.error("AI prediction error:", error);
+
+        aiResult.textContent =
+            "Could not analyze the photo. Check your internet connection and try again.";
+    } finally {
+        analyzePhotoBtn.disabled = false;
+    }
+});
+
+/* Stop camera when leaving page */
+window.addEventListener("beforeunload", stopCamera);
+
+/* Existing EcoPoints API code */
+const statusMessage =
+    document.getElementById("statusMessage");
+
+const rewardButtons = {
+    "eco-starter": {
+        name: "Eco Starter",
+        cost: 50
+    },
+    "green-champion": {
+        name: "Green Champion",
+        cost: 100
+    },
+    "planet-hero": {
+        name: "Planet Hero",
+        cost: 200
+    }
+};
+
+async function apiRequest(path, method = "GET", body = null) {
+
+    if (!currentUser) {
+        throw new Error("Please log in first.");
+    }
+
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch(API_URL + path, {
+        method: method,
+
+        headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+        },
+
+        ...(body ? {
+            body: JSON.stringify(body)
+        } : {})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Request failed.");
+    }
+
+    return data;
+}
+
+function updatePoints(points) {
+
+    document.getElementById("totalPoints").textContent = points;
+
+    document.getElementById("badge1")
+        .classList.toggle("locked", points < 20);
+
+    document.getElementById("badge2")
+        .classList.toggle("locked", points < 100);
+
+    document.getElementById("badge3")
+        .classList.toggle("locked", points < 250);
+}
+
+async function loadPoints() {
+
+    const data = await apiRequest("/me");
+
+    updatePoints(data.points);
+
+    statusMessage.textContent =
+        "Connected successfully to GreenTrack! 🌱";
+}
+
+window.earnPoints = async function(activityId) {
+
+    if (!isReady) {
+        alert("Please wait while GreenTrack loads.");
+        return;
+    }
+
+    const activities = {
+        plastic: "Plastic recycling",
+        paper: "Paper recycling",
+        compost: "Composting",
+        battery: "Battery recycling",
+        water: "Water conservation",
+        tree: "Tree planting"
+    };
+
+    const activityName = activities[activityId];
+
+    if (!activityName) {
+        alert("Invalid activity.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Have you completed this activity?\n\n" +
+        activityName +
+        "\n\nClaim your EcoPoints?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+
+        const data = await apiRequest(
+            "/earn",
+            "POST",
+            { activityId: activityId }
+        );
+
+        updatePoints(data.points);
+
+        alert(
+            "Congratulations! You earned " +
+            data.awarded +
+            " EcoPoints! 🌱"
+        );
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+};
+
+window.redeemPoints = async function(rewardId) {
+
+    if (!isReady) {
+        alert("Please wait while GreenTrack loads.");
+        return;
+    }
+
+    const reward = rewardButtons[rewardId];
+
+    if (!reward) {
+        alert("Invalid reward.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Redeem " + reward.cost +
+        " points for " + reward.name + "?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+
+        const data = await apiRequest(
+            "/redeem",
+            "POST",
+            { rewardId: rewardId }
+        );
+
+        updatePoints(data.points);
+
+        alert(
+            "Congratulations! You redeemed " +
+            data.redeemed + "! 🎉"
+        );
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+};
+
+/* Check login and load points */
+onAuthStateChanged(auth, async (user) => {
+
+    isReady = false;
+    currentUser = user;
+
+    if (!user) {
+        window.location.href = "auth.html";
+        return;
+    }
+
+    statusMessage.textContent =
+        "Loading your EcoPoints...";
+
+    try {
+
+        await loadPoints();
+
+        isReady = true;
+
+    } catch (error) {
+
+        statusMessage.textContent =
+            "Unable to connect to your points account.";
+
+        console.error(error);
+
+        alert("GreenTrack error: " + error.message);
+
+    }
+
+});
+
+</script>
+
+<script src="icons.js" defer></script>
+</body>
+</html>
